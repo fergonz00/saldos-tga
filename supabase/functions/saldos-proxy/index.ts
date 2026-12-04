@@ -115,7 +115,32 @@ async function sesionValida(sess: any): Promise<boolean> {
     ["sign"],
   );
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${usuario}.${exp}`));
-  return timingSafeEqual(toHex(mac), sig);
+  if (!timingSafeEqual(toHex(mac), sig)) return false;
+  // 04/12/2026: la firma prueba que la cookie la emitimos nosotros, NO que la
+  // persona siga trabajando aca. Pedido de Matias: dar de baja tiene que cerrar
+  // las sesiones en ese momento, no cuando venza la cookie 7 dias despues.
+  return await sigueActivo(usuario);
+}
+
+/**
+ * Si la consulta FALLA (base caida, red) se deja pasar a proposito: las dos
+ * equivocaciones no cuestan lo mismo. Dejar entrar unos minutos a alguien que
+ * se fue es molesto; cerrarle la sesion a todo el concesionario porque se cayo
+ * la base es un paro general. Solo un "no esta activo" claro cierra la sesion.
+ */
+async function sigueActivo(usuario: string): Promise<boolean> {
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/tasador_usuarios?usuario=eq.${encodeURIComponent(usuario)}` +
+        `&activo=eq.true&select=usuario&limit=1`,
+      { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+    );
+    if (!r.ok) return true;
+    const rows = await r.json().catch(() => null);
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return true;
+  }
 }
 
 // Extrae el nombre de tabla del path PostgREST ("tesoreria_items?foo=bar" -> "tesoreria_items").
