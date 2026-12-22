@@ -1324,7 +1324,11 @@ function _mesLabelLargo(mesKey) {
 }
 
 // Floor Plan (arriba de la grilla): línea fija − deuda en unidades + disp. manual.
-const FLOOR_PLAN_FIJO = 5200000000;
+// 22-12-2026: línea fija $5.200M + ampliación PROVISORIA $1.700M = $6.900M.
+// Queda así hasta que Fer confirme la línea definitiva de Floor Plan.
+const FLOOR_PLAN_BASE = 5200000000;
+const FLOOR_PLAN_PROVISORIO = 1700000000;
+const FLOOR_PLAN_FIJO = FLOOR_PLAN_BASE + FLOOR_PLAN_PROVISORIO;
 let _dispVWid = null, comprasDispVW = 0;
 async function _loadDispVW() {
   try {
@@ -1360,7 +1364,7 @@ function _comprasCardsHtml() {
   const dispVWauto = lastInforme ? Number(lastInforme.disponibleVW) || 0 : null;
   const dispVW = (dispVWauto != null ? dispVWauto : Number(comprasDispVW) || 0);
   return '<div class="cards cvw-cards">'
-    + '<div class="card"><div class="label">Floor Plan</div><div class="value">' + fmtMoney(FLOOR_PLAN_FIJO) + '</div><div class="sub">Línea de crédito con VW (fijo)</div></div>'
+    + '<div class="card"><div class="label">Floor Plan</div><div class="value">' + fmtMoney(FLOOR_PLAN_FIJO) + '</div><div class="sub">' + (FLOOR_PLAN_PROVISORIO ? fmtMoney(FLOOR_PLAN_BASE) + ' + ' + fmtMoney(FLOOR_PLAN_PROVISORIO) + ' provisorio' : 'Línea de crédito con VW (fijo)') + '</div></div>'
     + '<div class="card warn"><div class="label">Deuda Floor Plan</div><div class="value">' + fmtMoney(deuda) + '</div><div class="sub">' + impagas.length + ' unidad' + (impagas.length === 1 ? '' : 'es') + ' impaga' + (impagas.length === 1 ? '' : 's') + ' (lo que debemos a VW)</div></div>'
     + '<div class="card ' + (dispFP >= 0 ? 'good' : 'bad') + '"><div class="label">Disponible Floor Plan</div><div class="value">' + fmtMoney(dispFP) + '</div><div class="sub">Floor Plan − deuda</div></div>'
     + '<div class="card good"><div class="label">Disponible para pagar VW</div>'
